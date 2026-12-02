@@ -8,9 +8,16 @@ const kicker = tags[0];
 const titleClass = featured
 	? 'headline mt-2 text-[2.05rem] sm:text-5xl'
 	: 'headline mt-2 text-2xl';
+const raw = typeof post.rawContent === 'function' ? post.rawContent().trim() : '';
+const wordCount = raw ? raw.split(/\s+/).filter(Boolean).length : 0;
+const showFull = featured && raw.length > 0 && wordCount <= 120;
+const fullHtml =
+	showFull && typeof post.compiledContent === 'function'
+		? await post.compiledContent()
+		: '';
 const opening =
-	featured && typeof post.rawContent === 'function'
-		? excerpt(post.rawContent(), { words: 120, paragraphs: 4, skip: description })
+	featured && !showFull && raw
+		? excerpt(raw, { words: 120, paragraphs: 4, skip: description })
 				.split('\n\n')
 				.filter(Boolean)
 		: [];
@@ -33,16 +40,20 @@ const opening =
 		<time datetime={published}>{formatDate(pubDate)}</time>
 	</p>
 	{
-		opening.length > 0 && (
-			<div class="mt-4 space-y-4 text-[1.05rem] leading-relaxed">
-				{opening.map((paragraph: string) => (
-					<p>{paragraph}</p>
-				))}
-			</div>
+		fullHtml ? (
+			<div class="mt-4 space-y-4 text-[1.05rem] leading-relaxed" set:html={fullHtml} />
+		) : (
+			opening.length > 0 && (
+				<div class="mt-4 space-y-4 text-[1.05rem] leading-relaxed">
+					{opening.map((paragraph: string) => (
+						<p>{paragraph}</p>
+					))}
+				</div>
+			)
 		)
 	}
 	{
-		featured && (
+		featured && !showFull && (
 			<p class="mt-4">
 				<a class="underline underline-offset-4" href={post.url}>
 					Continue reading

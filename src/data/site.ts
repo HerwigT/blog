@@ -6,6 +6,7 @@ export const siteDescription =
 export type MarkdownPost = {
 	url: string;
 	rawContent?: () => string;
+	compiledContent?: () => Promise<string>;
 	frontmatter: {
 		title: string;
 		description: string;
