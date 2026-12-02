@@ -4,7 +4,6 @@ import { getPosts } from '../data/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const allPosts = getPosts(import.meta.glob('./posts/*.md', { eager: true }));
-const [featured, ...rest] = allPosts;
 const pageTitle = 'Blog';
 ---
 
@@ -16,18 +15,12 @@ const pageTitle = 'Blog';
 	</header>
 
 	{
-		featured && (
+		allPosts.length > 0 && (
 			<div class="mx-auto max-w-3xl">
-				<Story post={featured} featured={true} />
-			</div>
-		)
-	}
-
-	{
-		rest.length > 0 && (
-			<div class="story-grid mt-12 border-t border-current pt-8">
-				{rest.map((post) => (
-					<Story post={post} />
+				{allPosts.map((post) => (
+					<div class="border-t border-current py-8 first:border-t-0 first:pt-0">
+						<Story post={post} featured={true} />
+					</div>
 				))}
 			</div>
 		)
