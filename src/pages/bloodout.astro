@@ -1,0 +1,156 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const pageTitle = "Bloodout";
+---
+
+<BaseLayout
+	pageTitle={pageTitle}
+	description="Play Bloodout, a brick-breaker game written in Blood with bloodblit and compiled to WebAssembly."
+>
+	<header class="mx-auto max-w-3xl border-b border-current pb-6 text-center">
+		<p class="kicker">Arcade · Blood + WebAssembly</p>
+		<h1 class="headline mt-2 text-5xl">Bloodout</h1>
+		<p class="deck mt-3">
+			A pure-Blood brick-breaker built with bloodblit and compiled to Wasm32.
+		</p>
+	</header>
+
+	<section class="mx-auto mt-8 max-w-3xl" aria-label="Bloodout game">
+		<div class="flex flex-wrap items-center justify-between gap-2 border-y border-current py-2.5">
+			<div class="flex items-center gap-3 min-w-0">
+				<span class="font-mono text-xs font-semibold uppercase tracking-widest">
+					BLOODBLIT // BLOODOUT
+				</span>
+				<span id="fps" class="dateline tabular-nums">-- fps</span>
+			</div>
+			<div class="flex items-center gap-2 shrink-0">
+				<button
+					id="restart"
+					type="button"
+					class="border border-current px-2.5 py-1 font-mono text-xs uppercase tracking-wider cursor-pointer hover:bg-ink hover:text-paper dark:hover:bg-ink-dark dark:hover:text-paper-dark"
+				>
+					Restart
+				</button>
+				<button
+					id="sound"
+					type="button"
+					aria-pressed="true"
+					class="border border-current px-2.5 py-1 font-mono text-xs uppercase tracking-wider cursor-pointer hover:bg-ink hover:text-paper dark:hover:bg-ink-dark dark:hover:text-paper-dark"
+				>
+					Sound: On
+				</button>
+				<button
+					id="fullscreen"
+					type="button"
+					class="border border-current px-2.5 py-1 font-mono text-xs uppercase tracking-wider cursor-pointer hover:bg-ink hover:text-paper dark:hover:bg-ink-dark dark:hover:text-paper-dark"
+				>
+					Fullscreen
+				</button>
+			</div>
+		</div>
+
+		<div
+			id="error-box"
+			role="alert"
+			style="display:none;"
+			class="mt-3 border border-current p-3 font-mono text-xs whitespace-pre-wrap break-words text-kicker dark:text-kicker-dark"
+		></div>
+
+		<div id="stage" class="mt-4 flex w-full items-center justify-center">
+			<canvas
+				id="game"
+				width="640"
+				height="480"
+				tabindex="0"
+				class="block max-w-full border border-current bg-black outline-none"
+				style="image-rendering: pixelated; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;"
+			></canvas>
+		</div>
+
+		<div class="mt-4 border-t border-current pt-4 text-center text-sm text-muted dark:text-muted-dark space-y-1">
+			<p>Drag or ← / → / A / D / Gamepad · Tap or Space to launch · R to restart</p>
+			<p>
+				Built with{" "}
+				<a
+					class="underline underline-offset-4"
+					href="https://github.com/HerwigT/bloodblit"
+					target="_blank"
+					rel="noopener noreferrer"
+				>bloodblit</a>{" "}
+				and{" "}
+				<a
+					class="underline underline-offset-4"
+					href="https://github.com/anomalyco/blood"
+					target="_blank"
+					rel="noopener noreferrer"
+				>Blood</a>.
+			</p>
+		</div>
+	</section>
+
+	<script>
+		import { startBloodblit, type BloodblitApp } from "../lib/bloodblit";
+
+		const canvas = document.getElementById("game") as HTMLCanvasElement | null;
+		const fpsEl = document.getElementById("fps");
+		const errorBox = document.getElementById("error-box");
+		const restartBtn = document.getElementById("restart");
+		const soundBtn = document.getElementById("sound");
+		const fsBtn = document.getElementById("fullscreen");
+
+		function showError(err: unknown): void {
+			const name = err instanceof Error ? err.name : "Error";
+			const message = err instanceof Error ? err.message : String(err);
+			if (fpsEl) fpsEl.textContent = "load error";
+			if (errorBox) {
+				errorBox.textContent = `${name}: ${message}`;
+				errorBox.style.display = "block";
+			}
+			console.error(err);
+		}
+
+		if (canvas) {
+			let app: BloodblitApp | null = null;
+			let muted = false;
+
+			startBloodblit("/bloodout/brickout.wasm", canvas, {
+				width: 640,
+				height: 480,
+				integerScale: true,
+				saveKey: "bloodblit:bloodout",
+				onFps: (fps) => {
+					if (fpsEl) fpsEl.textContent = `${fps} fps`;
+				},
+				onError: showError,
+			})
+				.then((instance) => {
+					app = instance;
+					restartBtn?.addEventListener("click", () => {
+						app?.triggerKey("KeyR");
+					});
+					soundBtn?.addEventListener("click", async () => {
+						muted = !muted;
+						soundBtn.textContent = muted ? "Sound: Off" : "Sound: On";
+						soundBtn.setAttribute("aria-pressed", muted ? "false" : "true");
+						await app?.setMuted(muted);
+						canvas.focus?.();
+					});
+					fsBtn?.addEventListener("click", () => {
+						app?.toggleFullscreen()?.catch(() => {});
+						canvas.focus?.();
+					});
+				})
+				.catch(showError);
+
+			const cleanup = () => {
+				if (app) {
+					app.destroy();
+					app = null;
+				}
+			};
+			window.addEventListener("pagehide", cleanup);
+			window.addEventListener("beforeunload", cleanup);
+		}
+	</script>
+</BaseLayout>
